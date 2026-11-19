@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonInput } from "@/lib/api/body";
 import { extractInternship } from "@/lib/ai/services";
 import { accessInput, aiDeps, badRequest, deny, limited } from "@/lib/api/guard";
 import { canUseAdminTools } from "@/lib/auth/access";
@@ -15,7 +16,9 @@ export async function POST(req: Request) {
   const rl = limited(req, "extract", 15);
   if (rl) return rl;
 
-  const parsed = importRequestSchema.safeParse(await req.json().catch(() => null));
+  const body = await readJsonInput(req);
+  if (body.tooLarge) return NextResponse.json({ error: "input_too_large" }, { status: 413 });
+  const parsed = importRequestSchema.safeParse(body.data);
   if (!parsed.success) return badRequest(parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
 
   const { text, sourceUrl, publishedAt } = parsed.data;

@@ -45,11 +45,18 @@ export async function POST(req: Request) {
   const hash = rawText ? contentHash(rawText) : null;
 
   if (rawText && !force) {
-    const { data: existing } = await supabase
-      .from("internships")
-      .select("id, raw_text, source_url, content_hash")
-      .or(`content_hash.eq.${hash}${internship.sourceUrl ? `,source_url_normalized.eq."${normalizeSourceUrl(internship.sourceUrl)!.replace(/"/g, "")}"` : ""}`)
-      .limit(5);
+    const fields = "id, raw_text, source_url, content_hash";
+    // Exact checks cover all history; similar-content checks cover the latest
+    // 500 listings even when the announcement's URL and hash differ.
+    const source = normalizeSourceUrl(internship.sourceUrl);
+    const queries = [
+      supabase.from("internships").select(fields).eq("content_hash", hash).limit(1),
+      supabase.from("internships").select(fields).order("created_at", { ascending: false }).limit(500),
+    ];
+    if (source) queries.push(supabase.from("internships").select(fields).eq("source_url_normalized", source).limit(1));
+    const results = await Promise.all(queries);
+    if (results.some((r) => r.error)) return NextResponse.json({ error: "db_error" }, { status: 500 });
+    const existing = results.flatMap((r) => r.data ?? []);
     const dup = findDuplicate(
       { text: rawText, sourceUrl: internship.sourceUrl },
       (existing ?? []).map((e) => ({ id: e.id, rawText: e.raw_text, sourceUrl: e.source_url, contentHash: e.content_hash })),

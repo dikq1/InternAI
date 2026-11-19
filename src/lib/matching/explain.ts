@@ -4,6 +4,7 @@
  * Gemini must rephrase (it may not change numbers or skills).
  */
 import type { Internship, Locale, MatchResult } from "../types";
+import { canonicalSkill, detectSkills } from "../skills/taxonomy";
 
 const T = {
   ru: {
@@ -71,9 +72,12 @@ export function buildExplanation(match: MatchResult, _internship: Internship | n
  */
 export function isGroundedExplanation(text: string, match: MatchResult): boolean {
   if (!text || text.length > 1200) return false;
-  const percents = [...text.matchAll(/(\d{1,3})\s?%/g)].map((m) => Number(m[1]));
+  const percents = [...text.matchAll(/([+-]?\d+(?:[.,]\d+)?)\s*%/g)].map((m) => Number(m[1].replace(",", ".")));
   if (percents.some((p) => p !== match.score)) return false;
   if (/гарантир|guarantee|кепілд/i.test(text)) return false;
   if (/https?:\/\//i.test(text)) return false;
+  const known = new Set([...match.matchedSkills, ...match.matchedPreferred, ...match.missingRequired, ...match.missingPreferred,
+    ...match.partialMatches.flatMap((p) => [p.skill, p.via])].map((s) => canonicalSkill(s).toLowerCase()));
+  if (detectSkills(text, { includeSoft: true }).some((s) => !known.has(s.toLowerCase()))) return false;
   return true;
 }
