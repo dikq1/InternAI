@@ -1,0 +1,49 @@
+{
+    "name":  "internai-kz",
+    "version":  "0.1.0",
+    "private":  true,
+    "scripts":  {
+                    "dev":  "next dev",
+                    "build":  "next build",
+                    "start":  "next start",
+                    "lint":  "eslint src tests e2e",
+                    "typecheck":  "tsc --noEmit",
+                    "test":  "vitest run",
+                    "test:watch":  "vitest",
+                    "test:e2e":  "playwright test",
+                    "check":  "tsc --noEmit \u0026\u0026 eslint src tests e2e \u0026\u0026 vitest run"
+                },
+    "dependencies":  {
+                         "@google/genai":  "^3.6.0",
+                         "@hookform/resolvers":  "^7.0.7",
+                         "@supabase/ssr":  "^0.12.7",
+                         "@supabase/supabase-js":  "^2.119.1",
+                         "class-variance-authority":  "^0.7.1",
+                         "clsx":  "^2.1.1",
+                         "geist":  "^1.9.2",
+                         "lucide-react":  "^1.75.0",
+                         "motion":  "^14.14.0",
+                         "next":  "16.4.6",
+                         "radix-ui":  "^1.8.1",
+                         "react":  "19.3.0",
+                         "react-dom":  "19.3.0",
+                         "react-hook-form":  "^7.92.0",
+                         "server-only":  "^0.0.1",
+                         "sonner":  "^2.0.8",
+                         "tailwind-merge":  "^3.7.0",
+                         "unpdf":  "^2.2.1",
+                         "zod":  "^4.6.7"
+                     },
+    "devDependencies":  {
+                            "@playwright/test":  "^1.65.1",
+                            "@tailwindcss/turbopack":  "4.3.3",
+                            "@types/node":  "^24.19.2",
+                            "@types/react":  "^19",
+                            "@types/react-dom":  "^19",
+                            "eslint":  "^9",
+                            "eslint-config-next":  "16.4.6",
+                            "tailwindcss":  "4.3.3",
+                            "typescript":  "^5",
+                            "vitest":  "^5.1.1"
+                        }
+}

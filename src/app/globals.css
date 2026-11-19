@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+/* InternAI KZ design tokens — light neutral surfaces, deep navy text,
+   electric blue accent, subtle violet for AI moments. */
+:root {
+  --background: #ffffff;
+  --surface: #f7f8fb;
+  --surface-2: #f0f2f7;
+  --foreground: #0b1530;
+  --muted: #5b6478;
+  --subtle: #8a92a6;
+  --border: #e5e8ef;
+  --border-strong: #d3d8e3;
+  --primary: #2563ff;
+  --primary-hover: #1d4fe0;
+  --primary-soft: #eaf0ff;
+  --primary-foreground: #ffffff;
+  --violet: #7a5af8;
+  --violet-soft: #f1edff;
+  --success: #12976b;
+  --success-soft: #e6f6f0;
+  --warning: #c26d00;
+  --warning-soft: #fff4e2;
+  --danger: #d92d3a;
+  --danger-soft: #fdecee;
+  --ring: #2563ff55;
+  --radius: 14px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --radius-lg: var(--radius);
+  --shadow-card: 0 1px 2px rgb(11 21 48 / 0.04), 0 1px 1px rgb(11 21 48 / 0.02);
+  --shadow-lift: 0 1px 2px rgb(11 21 48 / 0.04), 0 8px 24px -8px rgb(11 21 48 / 0.12);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  @keyframes shimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+}
+
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--primary-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* subtle dotted grid for hero/feature backgrounds */
+.bg-grid {
+  background-image: radial-gradient(circle at 1px 1px, rgb(11 21 48 / 0.07) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

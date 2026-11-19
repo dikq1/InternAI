@@ -1,0 +1,27 @@
+import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
+import type { Metadata, Viewport } from "next";
+import { Providers } from "@/components/providers";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: { default: "InternAI KZ — стажировки с ИИ-подбором", template: "%s · InternAI KZ" },
+  description: "InternAI анализирует твои навыки, находит стажировки в Казахстане и помогает сделать первый шаг в карьере.",
+  applicationName: "InternAI KZ",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="ru" className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}>
+      <body className="min-h-full bg-background">
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
+}
