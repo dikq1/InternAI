@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonInput } from "@/lib/api/body";
 import { z } from "zod";
 import { cosine, embed, isGeminiConfigured } from "@/lib/ai/gemini";
 import { accessInput, badRequest, deny, limited } from "@/lib/api/guard";
@@ -26,7 +27,9 @@ export async function POST(req: Request) {
   if (rl) return rl;
   if (!isGeminiConfigured()) return NextResponse.json({ scores: null });
 
-  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  const body = await readJsonInput(req, 1024 * 1024);
+  if (body.tooLarge) return NextResponse.json({ error: "input_too_large" }, { status: 413 });
+  const parsed = bodySchema.safeParse(body.data);
   if (!parsed.success) return badRequest(parsed.error.issues);
   const { profileText, internships } = parsed.data;
 
@@ -43,5 +46,6 @@ export async function POST(req: Request) {
     // map typical cosine range [0.5, 0.9] onto [0, 1]
     if (v) scores[i.id] = Math.round(Math.min(1, Math.max(0, (cosine(profileVec, v) - 0.5) / 0.4)) * 100) / 100;
   }
+  while (cache.size > 512) cache.delete(cache.keys().next().value!);
   return NextResponse.json({ scores });
 }

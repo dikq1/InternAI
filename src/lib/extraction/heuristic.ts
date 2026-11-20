@@ -8,6 +8,7 @@
  */
 import { canonicalCity, findCityInText, guessCategory } from "../reference";
 import { detectSkills } from "../skills/taxonomy";
+import { extractedInternshipSchema } from "../schemas";
 import type { ExtractedInternship, PaidStatus, WorkFormat } from "../types";
 import { findEmails, findUrls, isTelegramUrl, toIsoDate } from "./text-utils";
 
@@ -166,12 +167,13 @@ function monthFromWord(w: string): number | null {
   const lw = w.toLowerCase();
   // longest stem first so "ма" (мая) doesn't shadow "март"
   const keys = Object.keys(MONTHS).sort((a, b) => b.length - a.length);
-  for (const k of keys) if (lw.startsWith(k)) return MONTHS[k];
+  for (const k of keys) if (lw.startsWith(k) || (lw.length >= 3 && k.startsWith(lw))) return MONTHS[k];
   return null;
 }
 
 function extractDeadline(text: string, ctx: ExtractContext): { date: string | null; inferredYear: boolean } {
   const kw = "(?:до|дедлайн|deadline|срок подачи(?: заявок)?|при[её]м заявок до|заявки принимаются до|регистрация до|until|by|apply by|due)";
+  const iso = new RegExp(`${kw}\\s*[:—-]?\\s*(\\d{4})-(\\d{2})-(\\d{2})(?!\\d)`, "i").exec(text);
   const numeric = new RegExp(`${kw}\\s*[:—-]?\\s*(\\d{1,2})[./](\\d{1,2})(?:[./](\\d{2,4}))?`, "i").exec(text);
   const worded = new RegExp(`${kw}\\s*[:—-]?\\s*(\\d{1,2})\\s+([\\p{L}]{3,12})(?:\\s+(\\d{4}))?`, "iu").exec(text);
   const kazakh = /(\d{1,2})\s+([\p{L}]{4,12})\s+(?:(\d{4})\s+)?(?:\p{L}*\s+)?дейін/iu.exec(text);
@@ -180,7 +182,11 @@ function extractDeadline(text: string, ctx: ExtractContext): { date: string | nu
   let day: number | null = null;
   let month: number | null = null;
   let year: number | null = null;
-  if (numeric) {
+  if (iso) {
+    year = +iso[1];
+    month = +iso[2];
+    day = +iso[3];
+  } else if (numeric) {
     day = +numeric[1];
     month = +numeric[2];
     year = numeric[3] ? +numeric[3] : null;
@@ -265,15 +271,20 @@ export function extractHeuristic(text: string, ctx: ExtractContext = {}): Extrac
     .filter((l) => l.section === "preferred" || PREFERRED_INLINE.test(l.text))
     .map((l) => l.text)
     .join("\n");
-  const preferred = detectSkills(preferredText);
-  const all = detectSkills(text);
-  const required = all.filter((s) => !preferred.includes(s));
+  const preferred = detectSkills(preferredText, { includeSoft: true }).slice(0, 30);
+  // Training offers and responsibilities describe the role, not entry requirements.
+  const requiredText = lines.filter((l) =>
+    !l.isHeader && ["intro", "requirements", "other"].includes(l.section) && !PREFERRED_INLINE.test(l.text),
+  ).map((l) => l.text).join("\n");
+  const all = detectSkills(requiredText, { includeSoft: true });
+  const required = all.filter((s) => !preferred.includes(s)).slice(0, 30);
 
   const listOf = (section: Section) =>
     lines
       .filter((l) => l.section === section && !l.isHeader)
       .map((l) => stripBullet(l.text))
       .filter((t) => t.length > 1 && findUrls(t).length === 0)
+      .map((t) => t.slice(0, 400))
       .slice(0, 15);
   const requirements = listOf("requirements");
   const responsibilities = listOf("responsibilities");
@@ -302,14 +313,14 @@ export function extractHeuristic(text: string, ctx: ExtractContext = {}): Extrac
     city,
     work_format,
     paid_status: paid.status,
-    salary: paid.salary,
+    salary: paid.salary && paid.salary.length <= 120 ? paid.salary : null,
     category,
     required_skills: required,
     preferred_skills: preferred,
     responsibilities,
     requirements,
     deadline: deadline.date,
-    application_url: app.url,
+    application_url: extractedInternshipSchema.shape.application_url.safeParse(app.url).success ? app.url : null,
     source_url: ctx.sourceUrl || null,
     source_type: "telegram",
     confidence,

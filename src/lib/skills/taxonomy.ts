@@ -452,8 +452,9 @@ export function detectSkills(text: string, opts: { includeSoft?: boolean } = {})
 export function skillAppearsIn(skill: string, text: string): boolean {
   const canon = canonicalSkill(skill);
   if (detectSkills(text, { includeSoft: true }).some((s) => s.toLowerCase() === canon.toLowerCase())) return true;
-  // custom skills not in the taxonomy: plain case-insensitive search
-  return text.toLowerCase().includes(skill.trim().toLowerCase());
+  // Known short aliases must obey the detector's case/boundary rules.
+  if (getSkill(canon) || !canon) return false;
+  return new RegExp(`(?<![\\p{L}\\p{N}+#.])${escapeRe(canon)}(?![\\p{L}\\p{N}+#]|\\.[\\p{L}])`, "iu").test(text);
 }
 
 export function isSoftSkill(name: string): boolean {

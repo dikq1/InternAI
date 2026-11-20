@@ -109,7 +109,7 @@ describe("resume analysis", () => {
     expect(red).not.toContain("701 123");
     expect(red).not.toContain("990101300123");
     expect(red).not.toContain("linkedin.com/in/ivan");
-    expect(red).toContain("github.com/ivan");
+    expect(red).not.toContain("github.com/ivan");
   });
 });
 

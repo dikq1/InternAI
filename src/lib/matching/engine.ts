@@ -41,6 +41,16 @@ const NEUTRAL = 0.5;
 
 const CEFR_ORDER: CefrLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2", "native"];
 
+function languageKey(language: string): string {
+  const key = language.trim().toLowerCase();
+  const aliases: Record<string, string> = {
+    english: "en", английский: "en", ағылшын: "en", en: "en",
+    russian: "ru", русский: "ru", орыс: "ru", ru: "ru",
+    kazakh: "kk", казахский: "kk", қазақ: "kk", қазақша: "kk", kk: "kk",
+  };
+  return aliases[key] ?? key;
+}
+
 export interface MatchOptions {
   /** Map internshipId → cosine similarity (0..1) from embeddings, if available. */
   semantic?: Record<string, number>;
@@ -179,7 +189,8 @@ export function checkEligibility(p: StudentProfile, internship: Internship, now:
   }
 
   for (const req of e.requiredLanguages ?? []) {
-    const has = p.languages.find((l) => l.language.toLowerCase() === req.language.toLowerCase());
+    const has = p.languages.filter((l) => languageKey(l.language) === languageKey(req.language))
+      .sort((a, b) => langLevelIndex(b.level) - langLevelIndex(a.level))[0];
     if (!has) issues.push({ code: "language_missing", severity: "hard", params: { language: req.language, level: req.level } });
     else if (langLevelIndex(has.level) < langLevelIndex(req.level)) issues.push({ code: "language_level_low", severity: "hard", params: { language: req.language, level: req.level, have: has.level } });
   }
@@ -191,7 +202,7 @@ export function checkEligibility(p: StudentProfile, internship: Internship, now:
 /* ---------------- Main ---------------- */
 
 export function matchInternship(profile: StudentProfile, internship: Internship, opts: MatchOptions = {}): MatchResult {
-  const skills = evaluateSkills(profile.technicalSkills, internship.requiredSkills, internship.preferredSkills);
+  const skills = evaluateSkills([...profile.technicalSkills, ...profile.softSkills], internship.requiredSkills, internship.preferredSkills);
   const cat = categoryScore(profile, internship);
   const loc = locationScore(profile, internship);
   const fmt = formatScore(profile, internship);

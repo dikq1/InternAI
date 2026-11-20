@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonInput } from "@/lib/api/body";
 import { aiRoadmapWeeks } from "@/lib/ai/services";
 import { accessInput, aiDeps, badRequest, deny, limited } from "@/lib/api/guard";
 import { canUseStudentAi } from "@/lib/auth/access";
@@ -16,7 +17,9 @@ export async function POST(req: Request) {
   const rl = limited(req, "roadmap", 10);
   if (rl) return rl;
 
-  const parsed = roadmapRequestSchema.safeParse(await req.json().catch(() => null));
+  const body = await readJsonInput(req);
+  if (body.tooLarge) return NextResponse.json({ error: "input_too_large" }, { status: 413 });
+  const parsed = roadmapRequestSchema.safeParse(body.data);
   if (!parsed.success) return badRequest(parsed.error.issues);
   const idPrefix = `rm${Date.now().toString(36)}`;
   const weeks = await aiRoadmapWeeks({ ...parsed.data, idPrefix }, aiDeps());

@@ -103,20 +103,25 @@ export async function generateText(opts: JsonOpts): Promise<string | null> {
 export async function embed(texts: string[]): Promise<number[][] | null> {
   const ai = getClient();
   if (!ai || !texts.length) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
   try {
     const res = await ai.models.embedContent({
       model: GEMINI_EMBEDDING_MODEL,
       contents: texts.map((t) => t.slice(0, 4000)),
-      config: { outputDimensionality: 768, taskType: "SEMANTIC_SIMILARITY" },
+      config: { outputDimensionality: 768, taskType: "SEMANTIC_SIMILARITY", abortSignal: controller.signal },
     });
     const vecs = res.embeddings?.map((e) => e.values ?? []);
-    return vecs && vecs.length === texts.length && vecs.every((v) => v.length) ? vecs : null;
+    return vecs && vecs.length === texts.length && vecs.every((v) => v.length === 768 && v.every(Number.isFinite)) ? vecs : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 export function cosine(a: number[], b: number[]): number {
+  if (!a.length || a.length !== b.length || !a.every(Number.isFinite) || !b.every(Number.isFinite)) return 0;
   let dot = 0;
   let na = 0;
   let nb = 0;

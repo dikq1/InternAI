@@ -7,11 +7,20 @@ export const applicationStatusSchema = z.enum(["interested", "applied", "intervi
 export const internshipStatusSchema = z.enum(["draft", "active", "unverified", "expired", "archived", "demo"]);
 export const majorFamilySchema = z.enum(["it", "math", "economics", "marketing", "design", "management", "engineering", "law"]);
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
+const isoDate = z.iso.date();
 const httpUrl = z
   .string()
   .max(2000)
-  .refine((v) => /^(https?:\/\/|mailto:)/i.test(v), "URL must start with http(s):// or mailto:");
+  .refine((v) => {
+    if (/\s/.test(v)) return false;
+    if (/^mailto:/i.test(v)) return z.email().safeParse(v.slice(7)).success;
+    try {
+      const url = new URL(v);
+      return /^https?:\/\//i.test(v) && !!url.hostname && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }, "URL must be a valid http(s):// URL or mailto: address");
 const shortText = (max: number) => z.string().trim().max(max);
 
 /** Schema of the AI / heuristic extraction result (snake_case, as in the spec). */

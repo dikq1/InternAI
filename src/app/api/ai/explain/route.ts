@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonInput } from "@/lib/api/body";
 import { explainMatch } from "@/lib/ai/services";
 import { accessInput, aiDeps, badRequest, deny, limited } from "@/lib/api/guard";
 import { canUseStudentAi } from "@/lib/auth/access";
@@ -15,7 +16,9 @@ export async function POST(req: Request) {
   const rl = limited(req, "explain", 30);
   if (rl) return rl;
 
-  const parsed = explainRequestSchema.safeParse(await req.json().catch(() => null));
+  const body = await readJsonInput(req);
+  if (body.tooLarge) return NextResponse.json({ error: "input_too_large" }, { status: 413 });
+  const parsed = explainRequestSchema.safeParse(body.data);
   if (!parsed.success) return badRequest(parsed.error.issues);
   const b = parsed.data;
   const match: MatchResult = {

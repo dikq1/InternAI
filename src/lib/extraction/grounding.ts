@@ -6,7 +6,7 @@
 import { canonicalCity, findCityInText } from "../reference";
 import { canonicalSkill, normalizeSkills, skillAppearsIn } from "../skills/taxonomy";
 import type { ExtractedInternship } from "../types";
-import { computeMissing } from "./heuristic";
+import { computeMissing, extractHeuristic, type ExtractContext } from "./heuristic";
 import { findEmails, findUrls } from "./text-utils";
 
 const norm = (s: string) => s.toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ");
@@ -23,13 +23,14 @@ function wordCoverage(value: string, text: string): number {
   return words.filter((w) => t.includes(w)).length / words.length;
 }
 
-export function groundExtraction(ai: ExtractedInternship, text: string): ExtractedInternship {
+export function groundExtraction(ai: ExtractedInternship, text: string, ctx: ExtractContext = {}): ExtractedInternship {
   const r: ExtractedInternship = { ...ai, uncertain_fields: [...ai.uncertain_fields] };
+  const source = extractHeuristic(text, ctx);
   const flag = (f: string) => {
     if (!r.uncertain_fields.includes(f)) r.uncertain_fields.push(f);
   };
 
-  if (r.company_name && wordCoverage(r.company_name, text) < 0.5) {
+  if (r.company_name && !appears(r.company_name, text)) {
     r.company_name = null;
     flag("company_name");
   }
@@ -47,19 +48,19 @@ export function groundExtraction(ai: ExtractedInternship, text: string): Extract
 
   // the application URL must literally exist in the post
   if (r.application_url) {
-    const urls = findUrls(text).map((u) => u.toLowerCase().replace(/\/+$/, ""));
+    const urls = findUrls(text);
     const emails = findEmails(text).map((e) => `mailto:${e.toLowerCase()}`);
-    const candidate = r.application_url.toLowerCase().replace(/\/+$/, "");
-    if (!urls.includes(candidate) && !emails.includes(candidate)) {
+    const candidate = r.application_url;
+    if (!urls.includes(candidate) && !emails.includes(candidate.toLowerCase())) {
       r.application_url = null;
       flag("application_url");
     }
   }
 
-  // salary must contain digits that appear in the text
+  // Require a complete amount supported by the deterministic source parser.
+  // Concatenating every digit in a post can manufacture salaries from dates/IDs.
   if (r.salary) {
-    const digits = r.salary.replace(/\D/g, "");
-    if (!digits || !text.replace(/\D/g, "").includes(digits)) {
+    if (!source.salary || !appears(r.salary, text)) {
       r.salary = null;
       flag("salary");
     }
@@ -67,11 +68,11 @@ export function groundExtraction(ai: ExtractedInternship, text: string): Extract
 
   // paid status must be supported by explicit wording
   const t = norm(text);
-  if (r.paid_status === "paid" && !r.salary && !/оплачиваем|оплачиваемая|с оплатой|стипенди|зарплат|salary|stipend|paid|ақылы|₸|тенге|kzt/.test(t)) {
+  if (r.paid_status === "paid" && source.paid_status !== "paid") {
     r.paid_status = "unknown";
     flag("paid_status");
   }
-  if (r.paid_status === "unpaid" && !/неоплачива|без оплаты|бесплатн|unpaid|ақысыз/.test(t)) {
+  if (r.paid_status === "unpaid" && source.paid_status !== "unpaid") {
     r.paid_status = "unknown";
     flag("paid_status");
   }
@@ -87,17 +88,12 @@ export function groundExtraction(ai: ExtractedInternship, text: string): Extract
     }
   }
 
-  // deadline: the day number must appear in the text next to a date-like token
+  // Verify the whole deadline in deadline context, including month and year.
   if (r.deadline) {
-    const day = String(Number(r.deadline.slice(8, 10)));
-    const month = String(Number(r.deadline.slice(5, 7)));
-    const hasDay = new RegExp(`(?<!\\d)0?${day}(?!\\d)`).test(text);
-    const hasMonthNum = new RegExp(`(?<!\\d)0?${day}[./]0?${month}(?!\\d)`).test(text);
-    const hasMonthWord = /(?:январ|феврал|март|апрел|ма[яй]|июн|июл|август|сентябр|октябр|ноябр|декабр|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|қаңтар|ақпан|наурыз|сәуір|мамыр|маусым|шілде|тамыз|қыркүйек|қазан|қараша|желтоқсан)/i.test(text);
-    if (!hasDay || (!hasMonthNum && !hasMonthWord)) {
+    if (r.deadline !== source.deadline) {
       r.deadline = null;
       flag("deadline");
-    } else if (!new RegExp(r.deadline.slice(0, 4)).test(text)) {
+    } else if (source.uncertain_fields.includes("deadline")) {
       flag("deadline"); // year was inferred
     }
   }

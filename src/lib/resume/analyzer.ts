@@ -209,6 +209,6 @@ export function redactPII(text: string): string {
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email]")
     .replace(/(?:\+?7|8)[\s(-]*\d{3}[\s)-]*\d{3}[\s-]*\d{2}[\s-]*\d{2}/g, "[phone]")
     .replace(/\b\d{12}\b/g, "[id]")
-    .replace(/https?:\/\/(?:www\.)?(?!github\.com|gitlab\.com|behance\.net)[^\s]+/gi, "[link]")
+    .replace(/(?:https?:\/\/|www\.)[^\s]+/gi, "[link]")
     .replace(/(?:https?:\/\/)?(?:www\.)?(?:linkedin\.com|t\.me|instagram\.com|facebook\.com|vk\.com)\/[^\s]+/gi, "[link]");
 }
