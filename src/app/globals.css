@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` utilities follow the resolved theme set on <html data-theme> */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* InternAI KZ design tokens — light neutral surfaces, deep navy text,
    electric blue accent, subtle violet for AI moments. */
 :root {
@@ -25,6 +28,55 @@
   --danger-soft: #fdecee;
   --ring: #2563ff55;
   --radius: 14px;
+  /* extra tokens used for theme-aware surfaces */
+  --primary-soft-hover: #dde7ff;
+  --violet-hover: #6a49ee;
+  --inverse: #0b1530;
+  --inverse-foreground: #ffffff;
+  --logo-tile: #0b1530;
+  --shimmer: #f8f9fc;
+  --grid-dot: rgb(11 21 48 / 0.07);
+  --overlay: rgb(11 21 48 / 0.3);
+  --shadow-color: 11 21 48;
+  color-scheme: light;
+}
+
+/* Dark palette. Applied when the resolved theme is dark (see theme provider):
+   either chosen explicitly or "system" while the OS prefers dark.
+   Text/background pairs keep ≥ 4.5:1 contrast (WCAG AA). */
+:root[data-theme="dark"] {
+  --background: #0f1629;
+  --surface: #0a1020;
+  --surface-2: #1a2338;
+  --foreground: #e8ecf5;
+  --muted: #a3acc2;
+  --subtle: #7d87a0;
+  --border: #253049;
+  --border-strong: #354262;
+  --primary: #5b8cff;
+  --primary-hover: #7aa2ff;
+  --primary-soft: #1a2a52;
+  --primary-soft-hover: #22356a;
+  /* text on bright accent fills (primary/violet/success/danger) */
+  --primary-foreground: #0a1020;
+  --violet: #a28bff;
+  --violet-hover: #b6a3ff;
+  --violet-soft: #251d4d;
+  --success: #3fcf9a;
+  --success-soft: #0f3328;
+  --warning: #f0a845;
+  --warning-soft: #3a2a10;
+  --danger: #ff6b76;
+  --danger-soft: #3d1820;
+  --ring: #5b8cff55;
+  --inverse: #1b2747;
+  --inverse-foreground: #ffffff;
+  --logo-tile: #1e2b4f;
+  --shimmer: #222c44;
+  --grid-dot: rgb(232 236 245 / 0.07);
+  --overlay: rgb(0 0 0 / 0.55);
+  --shadow-color: 0 0 0;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -49,11 +101,16 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-ring: var(--ring);
+  --color-primary-soft-hover: var(--primary-soft-hover);
+  --color-violet-hover: var(--violet-hover);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-overlay: var(--overlay);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --radius-lg: var(--radius);
-  --shadow-card: 0 1px 2px rgb(11 21 48 / 0.04), 0 1px 1px rgb(11 21 48 / 0.02);
-  --shadow-lift: 0 1px 2px rgb(11 21 48 / 0.04), 0 8px 24px -8px rgb(11 21 48 / 0.12);
+  --shadow-card: 0 1px 2px rgb(var(--shadow-color) / 0.04), 0 1px 1px rgb(var(--shadow-color) / 0.02);
+  --shadow-lift: 0 1px 2px rgb(var(--shadow-color) / 0.08), 0 8px 24px -8px rgb(var(--shadow-color) / 0.2);
   --animate-shimmer: shimmer 1.6s linear infinite;
   @keyframes shimmer {
     0% { background-position: -400px 0; }
@@ -62,7 +119,6 @@
 }
 
 html {
-  color-scheme: light;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -84,7 +140,7 @@ body {
 
 /* subtle dotted grid for hero/feature backgrounds */
 .bg-grid {
-  background-image: radial-gradient(circle at 1px 1px, rgb(11 21 48 / 0.07) 1px, transparent 0);
+  background-image: radial-gradient(circle at 1px 1px, var(--grid-dot) 1px, transparent 0);
   background-size: 22px 22px;
 }
 

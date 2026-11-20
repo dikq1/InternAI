@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/logo";
+import { BackButton } from "@/components/layout/back-button";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/primitives";
 import { DEMO_STUDENTS } from "@/lib/demo/students";
@@ -28,8 +30,14 @@ export function DemoView() {
   return (
     <div className="min-h-dvh bg-surface">
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Logo />
-        <LanguageSwitcher />
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+          <BackButton />
+          <Logo />
+        </div>
+        <div className="flex items-center gap-1">
+          <ThemeSwitcher />
+          <LanguageSwitcher />
+        </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6">
         <div className="mb-8 max-w-2xl space-y-2">

@@ -1,15 +1,14 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Trash2 } from "lucide-react";
-import { Controller, useFieldArray, useForm, type UseFormReturn } from "react-hook-form";
-import { Button } from "@/components/ui/button";
+import { Controller, useForm, type UseFormReturn } from "react-hook-form";
 import { Field, Input, Select } from "@/components/ui/primitives";
 import { useI18n } from "@/lib/i18n/provider";
-import { CATEGORIES, CITIES, UNIVERSITIES } from "@/lib/reference";
+import { CITIES } from "@/lib/reference";
 import { profileSchema, type ProfileInput } from "@/lib/schemas";
 import { SKILL_SUGGESTIONS, SOFT_SKILL_SUGGESTIONS } from "@/lib/skills/taxonomy";
-import type { CefrLevel, StudentProfile, WorkFormat } from "@/lib/types";
+import type { StudentProfile, WorkFormat } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CategoryPicker, LanguagesField, MajorField, UniversityField } from "./pickers";
 import { SkillInput } from "./skill-input";
 
 export type ProfileForm = UseFormReturn<ProfileInput>;
@@ -40,7 +39,6 @@ export function useProfileForm(p: StudentProfile): ProfileForm {
 }
 
 const numOrNull = (v: unknown) => (v === "" || v === null || v === undefined ? null : Number(v));
-const LEVELS: CefrLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2", "native"];
 
 function Toggle({ active, onClick, children, testId }: { active: boolean; onClick: () => void; children: React.ReactNode; testId?: string }) {
   return (
@@ -84,17 +82,12 @@ export function PersonalSection({ form }: { form: ProfileForm }) {
 
 export function EducationSection({ form }: { form: ProfileForm }) {
   const { t } = useI18n();
-  const { register } = form;
+  const { register, control } = form;
   const year = new Date().getFullYear();
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label={t.profile.university} htmlFor="university" hint={t.profile.universityPlaceholder} className="sm:col-span-2">
-        <Input id="university" list="universities" {...register("university")} data-testid="field-university" />
-        <datalist id="universities">
-          {UNIVERSITIES.map((u) => (
-            <option key={u} value={u} />
-          ))}
-        </datalist>
+      <Field label={t.profile.university} htmlFor="university" hint={<span id="university-hint">{t.profile.universityHint}</span>} className="sm:col-span-2">
+        <Controller control={control} name="university" render={({ field }) => <UniversityField id="university" value={field.value} onChange={field.onChange} describedBy="university-hint" />} />
       </Field>
       <Field label={t.profile.degree} htmlFor="degree">
         <Select id="degree" {...register("degree")}>
@@ -105,8 +98,8 @@ export function EducationSection({ form }: { form: ProfileForm }) {
           ))}
         </Select>
       </Field>
-      <Field label={t.profile.major} htmlFor="major">
-        <Input id="major" {...register("major")} placeholder="Computer Science" data-testid="field-major" />
+      <Field label={t.profile.major} htmlFor="major" hint={<span id="major-hint">{t.profile.majorHint}</span>} className="sm:col-span-2">
+        <Controller control={control} name="major" render={({ field }) => <MajorField id="major" value={field.value} onChange={field.onChange} describedBy="major-hint" />} />
       </Field>
       <Field label={t.profile.studyYear} htmlFor="studyYear">
         <Select id="studyYear" {...register("studyYear", { setValueAs: numOrNull })} data-testid="field-studyYear">
@@ -134,8 +127,7 @@ export function EducationSection({ form }: { form: ProfileForm }) {
 
 export function SkillsSection({ form }: { form: ProfileForm }) {
   const { t } = useI18n();
-  const { control, register } = form;
-  const langs = useFieldArray({ control, name: "languages" });
+  const { control, register, formState } = form;
   return (
     <div className="space-y-5">
       <Field label={t.profile.technicalSkills}>
@@ -148,29 +140,13 @@ export function SkillsSection({ form }: { form: ProfileForm }) {
       <Field label={t.profile.softSkills}>
         <Controller control={control} name="softSkills" render={({ field }) => <SkillInput value={field.value} onChange={field.onChange} suggestions={SOFT_SKILL_SUGGESTIONS} placeholder={t.common.addSkill} ariaLabel={t.profile.softSkills} />} />
       </Field>
-      <div className="space-y-2">
-        <p className="text-[13px] font-medium">{t.profile.languages}</p>
-        {langs.fields.map((f, idx) => (
-          <div key={f.id} className="flex gap-2">
-            <Input {...register(`languages.${idx}.language`)} placeholder="English" aria-label={t.profile.language} className="flex-1" />
-            <div className="w-32">
-              <Select {...register(`languages.${idx}.level`)} aria-label={t.profile.level}>
-                {LEVELS.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <Button type="button" variant="ghost" size="icon" aria-label={t.common.remove} onClick={() => langs.remove(idx)}>
-              <Trash2 />
-            </Button>
-          </div>
-        ))}
-        <Button type="button" variant="secondary" size="sm" onClick={() => langs.append({ language: "", level: "B1" })}>
-          <Plus />
-          {t.profile.addLanguage}
-        </Button>
+      <div className="space-y-1.5">
+        <p className="text-[13px] font-medium" id="languages-label">
+          {t.profile.languages}
+        </p>
+        <p className="text-xs text-subtle">{t.profile.languagesHint}</p>
+        <Controller control={control} name="languages" render={({ field }) => <LanguagesField value={field.value} onChange={field.onChange} labelId="languages-label" />} />
+        {formState.errors.languages ? <p className="text-xs text-danger">{t.common.error}</p> : null}
       </div>
       <Field label={t.profile.experience} htmlFor="experienceLevel">
         <Select id="experienceLevel" {...register("experienceLevel")}>
@@ -186,23 +162,22 @@ export function SkillsSection({ form }: { form: ProfileForm }) {
 }
 
 export function PreferencesSection({ form, customCategories = [] }: { form: ProfileForm; customCategories?: { id: string; label: string }[] }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { control, register } = form;
-  const cats = [...CATEGORIES.filter((c) => c.id !== "other").map((c) => ({ id: c.id, label: c.label[locale] })), ...customCategories];
   return (
     <div className="space-y-5">
-      <Field label={t.profile.categories}>
+      <Field label={t.profile.categories} hint={t.profile.categoriesHint}>
         <Controller
           control={control}
           name="preferredCategories"
           render={({ field }) => (
-            <div className="flex flex-wrap gap-2">
-              {cats.map((c) => (
-                <Toggle key={c.id} testId={`cat-${c.id}`} active={field.value.includes(c.id)} onClick={() => field.onChange(field.value.includes(c.id) ? field.value.filter((x) => x !== c.id) : [...field.value, c.id])}>
-                  {c.label}
-                </Toggle>
-              ))}
-            </div>
+            <Controller
+              control={control}
+              name="careerInterests"
+              render={({ field: interests }) => (
+                <CategoryPicker value={field.value} onChange={field.onChange} custom={interests.value} onCustomChange={interests.onChange} customCategories={customCategories} />
+              )}
+            />
           )}
         />
       </Field>
@@ -220,9 +195,6 @@ export function PreferencesSection({ form, customCategories = [] }: { form: Prof
             </div>
           )}
         />
-      </Field>
-      <Field label={t.profile.careerInterests}>
-        <Controller control={control} name="careerInterests" render={({ field }) => <SkillInput value={field.value} onChange={field.onChange} canonicalize={false} placeholder={t.profile.interestsPlaceholder} />} />
       </Field>
       <Field label={t.profile.hours} htmlFor="weeklyStudyHours">
         <Input id="weeklyStudyHours" type="number" min={1} max={60} {...register("weeklyStudyHours", { valueAsNumber: true })} className="w-32" />

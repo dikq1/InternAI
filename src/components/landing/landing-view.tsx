@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { MatchRing } from "@/components/internships/bits";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/primitives";
 import { DEMO_INTERNSHIPS } from "@/lib/demo/internships";
@@ -40,6 +41,7 @@ function Nav() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
+          <ThemeSwitcher />
           <LanguageSwitcher />
           {mode === "public" ? (
             <>
@@ -172,7 +174,7 @@ function ImportVisual() {
         <pre className="whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-foreground">{SAMPLE_ANNOUNCEMENT}</pre>
       </Card>
       <div className="flex justify-center">
-        <span className="grid size-10 place-items-center rounded-full bg-violet text-white shadow-lift md:rotate-0">
+        <span className="grid size-10 place-items-center rounded-full bg-violet text-primary-foreground shadow-lift md:rotate-0">
           <Wand2 className="size-4" />
         </span>
       </div>
@@ -281,7 +283,7 @@ export function LandingView() {
           {t.landing.how.map((s, i) => (
             <motion.div key={s.title} {...fade} transition={{ ...fade.transition, delay: i * 0.08 }}>
               <Card className="h-full p-5">
-                <span className="mb-4 grid size-8 place-items-center rounded-lg bg-foreground text-sm font-semibold text-white">{i + 1}</span>
+                <span className="mb-4 grid size-8 place-items-center rounded-lg bg-inverse text-sm font-semibold text-inverse-foreground">{i + 1}</span>
                 <h3 className="font-semibold">{s.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{s.text}</p>
               </Card>
@@ -350,7 +352,7 @@ export function LandingView() {
 
       {/* CTA */}
       <section className="px-4 pb-20 sm:px-6">
-        <motion.div {...fade} className="mx-auto max-w-5xl overflow-hidden rounded-3xl bg-foreground px-6 py-14 text-center text-white sm:px-12">
+        <motion.div {...fade} className="mx-auto max-w-5xl overflow-hidden rounded-3xl bg-inverse px-6 py-14 text-center text-inverse-foreground ring-1 ring-border sm:px-12">
           <h2 className="text-balance text-3xl font-semibold tracking-tight">{t.landing.ctaTitle}</h2>
           <p className="mt-3 text-white/70">{t.landing.ctaText}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">

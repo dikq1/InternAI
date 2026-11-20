@@ -27,3 +27,13 @@ export function newId(prefix: string): string {
 export function scoreTone(score: number): "high" | "mid" | "low" {
   return score >= 75 ? "high" : score >= 50 ? "mid" : "low";
 }
+
+/** Lower-case, unify ё/е and drop punctuation — for forgiving client-side search. */
+export function normalizeSearch(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/[«»"'.,()\-–—/]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}

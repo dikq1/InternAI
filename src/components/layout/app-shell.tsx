@@ -12,7 +12,9 @@ import { useI18n } from "@/lib/i18n/provider";
 import { CUSTOM_STUDENT_ID } from "@/lib/store/demo-repository";
 import { useStore } from "@/lib/store/store";
 import { cn } from "@/lib/utils";
+import { BackButton } from "./back-button";
 import { LanguageSwitcher } from "./language-switcher";
+import { ThemeSwitcher } from "./theme-switcher";
 
 function useNav() {
   const { t } = useI18n();
@@ -207,10 +209,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/85 px-4 backdrop-blur-md sm:px-6">
+            <BackButton home={mode === "public" ? "/" : "/dashboard"} />
             <Button variant="ghost" size="icon" className={cn("lg:hidden", mode === "public" && "hidden")} aria-label={t.nav.menu} onClick={() => setOpen(true)}>
               <Menu />
             </Button>
-            <Logo href={mode === "public" ? "/" : "/dashboard"} className="lg:hidden" />
+            <Logo href={mode === "public" ? "/" : "/dashboard"} className="lg:hidden max-sm:[&>span]:hidden" />
             <div className="ml-auto flex items-center gap-1.5">
               {mode === "demo" ? (
                 <Badge tone="violet" className="hidden sm:inline-flex">
@@ -218,6 +221,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {t.common.demoMode}
                 </Badge>
               ) : null}
+              <ThemeSwitcher />
               <LanguageSwitcher />
               <UserMenu />
             </div>
@@ -231,7 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {open ? (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-[#0b1530]/30" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-overlay" onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-6 bg-surface px-4 py-5 shadow-lift">
             <div className="flex items-center justify-between">
               <Logo />

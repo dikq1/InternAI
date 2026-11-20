@@ -7,7 +7,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Logo } from "@/components/brand/logo";
+import { BackButton } from "@/components/layout/back-button";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { Button } from "@/components/ui/button";
 import { Card, Field, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/lib/i18n/provider";
@@ -50,8 +52,14 @@ export function AuthView({ mode }: { mode: "login" | "register" }) {
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Logo />
-        <LanguageSwitcher />
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+          <BackButton />
+          <Logo />
+        </div>
+        <div className="flex items-center gap-1">
+          <ThemeSwitcher />
+          <LanguageSwitcher />
+        </div>
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-10">
         <Card className="w-full max-w-sm p-6">

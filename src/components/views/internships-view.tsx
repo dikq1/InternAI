@@ -55,7 +55,7 @@ export function InternshipsView() {
           </div>
           <Button variant="secondary" className="h-11 md:hidden" onClick={() => setShowFilters((s) => !s)} aria-expanded={showFilters} aria-label={t.internships.filters}>
             <SlidersHorizontal />
-            {activeFilters ? <span className="rounded-full bg-primary px-1.5 text-[11px] text-white">{activeFilters}</span> : null}
+            {activeFilters ? <span className="rounded-full bg-primary px-1.5 text-[11px] text-primary-foreground">{activeFilters}</span> : null}
           </Button>
         </div>
       </div>

@@ -109,7 +109,7 @@ function RoadmapDisplay({ roadmap }: { roadmap: Roadmap }) {
           const done = w.checklist.every((c) => c.done);
           return (
             <motion.li key={w.week} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.06 }} className="relative pl-12">
-              <span className={cn("absolute left-0 top-4 grid size-10 place-items-center rounded-full border-4 border-surface text-sm font-semibold", done ? "bg-success text-white" : "bg-violet-soft text-violet")}>
+              <span className={cn("absolute left-0 top-4 grid size-10 place-items-center rounded-full border-4 border-surface text-sm font-semibold", done ? "bg-success text-primary-foreground" : "bg-violet-soft text-violet")}>
                 {done ? <CheckCircle2 className="size-5" /> : w.week}
               </span>
               <Card>

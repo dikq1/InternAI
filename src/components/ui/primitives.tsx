@@ -87,7 +87,7 @@ export function Field({ label, hint, error, children, htmlFor, className }: { la
 export function Skeleton({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
-      className={cn("animate-shimmer rounded-[10px] bg-[linear-gradient(90deg,var(--surface-2)_0px,#f8f9fc_80px,var(--surface-2)_160px)] bg-[length:800px_100%]", className)}
+      className={cn("animate-shimmer rounded-[10px] bg-[linear-gradient(90deg,var(--surface-2)_0px,var(--shimmer)_80px,var(--surface-2)_160px)] bg-[length:800px_100%]", className)}
       {...props}
     />
   );

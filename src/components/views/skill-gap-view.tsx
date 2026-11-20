@@ -80,7 +80,7 @@ export function SkillGapView() {
                         className={cn("flex items-center justify-between rounded-xl border px-3 py-2", ok ? "border-success/20 bg-success-soft/50" : "border-danger/20 bg-danger-soft/40")}
                       >
                         <span className="flex items-center gap-2 text-sm font-medium">
-                          <span className={cn("grid size-5 place-items-center rounded-full text-white", ok ? "bg-success" : "bg-danger")}>{ok ? <Check className="size-3" strokeWidth={3} /> : <X className="size-3" strokeWidth={3} />}</span>
+                          <span className={cn("grid size-5 place-items-center rounded-full text-primary-foreground", ok ? "bg-success" : "bg-danger")}>{ok ? <Check className="size-3" strokeWidth={3} /> : <X className="size-3" strokeWidth={3} />}</span>
                           {s}
                         </span>
                         <span className="text-xs text-muted">{ok ? t.skillGap.have : partial ? t.detail.partial(s, partial.via) : t.skillGap.missing}</span>
