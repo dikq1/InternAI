@@ -1,5 +1,5 @@
 "use client";
-import { Briefcase, ChevronDown, FileText, FlaskConical, Gauge, Inbox, LayoutDashboard, LogOut, Map as MapIcon, Menu, Shield, Sparkles, Target, User, Users, X } from "lucide-react";
+import { Briefcase, ChevronDown, FileText, FlaskConical, Gauge, GraduationCap, MessagesSquare, Inbox, LayoutDashboard, LogOut, Map as MapIcon, Menu, Shield, Sparkles, Target, User, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
@@ -24,6 +24,8 @@ function useNav() {
     { href: "/internships", label: t.nav.internships, icon: Briefcase },
     { href: "/skill-gap", label: t.nav.skillGap, icon: Target },
     { href: "/roadmap", label: t.nav.roadmap, icon: MapIcon },
+    { href: "/my-learning", label: t.nav.myLearning, icon: GraduationCap },
+    { href: "/interview", label: t.nav.interview, icon: MessagesSquare },
     { href: "/resume-analysis", label: t.nav.resume, icon: FileText },
     { href: "/profile", label: t.nav.profile, icon: User },
   ];
@@ -62,7 +64,8 @@ function NavLinksInner({ pathname, onNavigate }: { pathname: string; onNavigate?
   const { student, admin } = useNav();
   const { t } = useI18n();
   const item = (n: { href: string; label: string; icon: typeof Gauge }) => {
-    const active = n.href === "/admin" ? pathname === "/admin" : pathname === n.href || pathname.startsWith(`${n.href}/`);
+    const active =
+      n.href === "/admin" ? pathname === "/admin" : pathname === n.href || pathname.startsWith(`${n.href}/`) || (n.href === "/my-learning" && (pathname === "/learn" || pathname.startsWith("/learn/")));
     return (
       <Link
         key={n.href}

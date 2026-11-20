@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/interactive";
 import { Card, CardContent, CardHeader, CardTitle, PageHeader, Progress, Skeleton } from "@/components/ui/primitives";
 import { useI18n } from "@/lib/i18n/provider";
+import { useLearning } from "@/lib/learning/store";
 import { profileCompletion } from "@/lib/profile";
 import { useStore } from "@/lib/store/store";
 import type { StudentProfile } from "@/lib/types";
@@ -16,6 +17,7 @@ import type { StudentProfile } from "@/lib/types";
 function ProfileForm({ profile }: { profile: StudentProfile }) {
   const { t } = useI18n();
   const { actions, data, mode } = useStore();
+  const learning = useLearning();
   const router = useRouter();
   const form = useProfileForm(profile);
   const [confirm, setConfirm] = useState(false);
@@ -114,6 +116,7 @@ function ProfileForm({ profile }: { profile: StudentProfile }) {
               variant="danger"
               onClick={async () => {
                 await actions.deleteAllData();
+                learning.actions.reset();
                 setConfirm(false);
                 toast.success(t.profile.dataDeleted);
                 if (mode === "supabase") router.push("/");

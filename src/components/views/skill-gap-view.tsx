@@ -142,12 +142,17 @@ export function SkillGapView() {
                 {recText}
               </p>
             </div>
-            <Button variant="ai" asChild>
-              <Link href={`/roadmap?internship=${encodeURIComponent(internship.id)}`}>
-                {t.skillGap.buildRoadmap}
-                <ArrowRight />
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ai" asChild>
+                <Link href={`/learn?internship=${encodeURIComponent(internship.id)}`} data-testid="skillgap-learn">
+                  {t.skillGap.buildLearningPath}
+                  <ArrowRight />
+                </Link>
+              </Button>
+              <Button variant="secondary" asChild>
+                <Link href={`/roadmap?internship=${encodeURIComponent(internship.id)}`}>{t.skillGap.buildRoadmap}</Link>
+              </Button>
+            </div>
           </Card>
         </div>
       )}

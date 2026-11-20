@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEMO_COOKIE, SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/supabase/config";
 
-const PROTECTED = ["/dashboard", "/profile", "/onboarding", "/skill-gap", "/roadmap", "/resume-analysis", "/admin"];
+const PROTECTED = ["/dashboard", "/profile", "/onboarding", "/skill-gap", "/roadmap", "/resume-analysis", "/admin", "/learn", "/interview", "/my-learning"];
 
 /**
  * Optimistic route gate + Supabase session refresh.

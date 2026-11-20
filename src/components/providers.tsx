@@ -2,6 +2,7 @@
 import { Suspense, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { I18nProvider } from "@/lib/i18n/provider";
+import { LearningProvider } from "@/lib/learning/store";
 import { StoreProvider } from "@/lib/store/store";
 import { ThemeSync, useTheme } from "@/lib/theme";
 import { NavigationTracker } from "./layout/back-button";
@@ -19,7 +20,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <NavigationTracker />
       </Suspense>
       <StoreProvider>
-        {children}
+        <LearningProvider>{children}</LearningProvider>
         <ThemedToaster />
       </StoreProvider>
     </I18nProvider>

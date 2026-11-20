@@ -56,6 +56,8 @@ export function parentPath(pathname: string, home: string): string {
   if (pathname.startsWith("/admin/")) return "/admin";
   if (pathname === "/admin") return home;
   if (pathname.startsWith("/internships/")) return "/internships";
+  if (pathname.startsWith("/learn/")) return pathname.endsWith("/quiz") ? pathname.slice(0, -"/quiz".length) : "/my-learning";
+  if (pathname === "/learn") return "/my-learning";
   if (["/login", "/register", "/demo"].includes(pathname)) return "/";
   return home;
 }
