@@ -2,7 +2,7 @@
 import { AlertTriangle, ArrowLeft, ArrowUpRight, CheckCircle2, CircleHelp, ExternalLink, Map as MapIcon, Sparkles, Target, ThumbsDown, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { ApplicationSelect, MatchRing, SaveButton, SkillChip, StatusBadge } from "@/components/internships/bits";
+import { ApplicationStatusSelect, ApplyButton, DeadlineBadge, MatchRing, SaveButton, SkillChip, StatusBadge } from "@/components/internships/bits";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState, Progress, Skeleton } from "@/components/ui/primitives";
 import { effectiveStatus } from "@/lib/filters";
@@ -136,6 +136,7 @@ export function InternshipDetail({ id }: { id: string }) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium text-muted">{i.companyName}</span>
               <StatusBadge status={status} />
+              {i.deadline && status !== "expired" ? <DeadlineBadge deadline={i.deadline} /> : null}
               {i.category ? <Badge>{categoryLabel(i.category, locale, data.customCategories)}</Badge> : null}
             </div>
             <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl" data-testid="detail-title">
@@ -145,7 +146,7 @@ export function InternshipDetail({ id }: { id: string }) {
               <span>{i.city ?? (i.workFormat === "remote" ? t.format.remote : t.cityUnknown)}</span>
               <span>{i.workFormat ? t.format[i.workFormat] : t.format.unknown}</span>
               <span>{i.salary ?? (i.paidStatus === "unknown" ? t.salaryUnknown : t.paid[i.paidStatus])}</span>
-              <span>{i.deadline ? `${t.internships.deadline}: ${formatDate(i.deadline, locale)}` : t.deadlineUnknown}</span>
+              <span>{i.deadline ? `${t.internships.deadline}: ${formatDate(i.deadline, locale)}` : t.deadline.unknown}</span>
             </div>
           </div>
           {match ? (
@@ -177,6 +178,7 @@ export function InternshipDetail({ id }: { id: string }) {
               </a>
             </Button>
           ) : null}
+          <ApplyButton internshipId={i.id} />
           <SaveButton id={i.id} />
           {mode !== "public" ? (
             <>
@@ -318,13 +320,17 @@ export function InternshipDetail({ id }: { id: string }) {
             </CardContent>
           </Card>
 
-          {mode !== "public" ? (
-            <Card>
+          {mode !== "public" && data.applications[i.id] ? (
+            <Card data-testid="detail-application">
               <CardHeader>
-                <CardTitle>{t.detail.applicationStatus}</CardTitle>
+                <CardTitle>{t.applications.yourApplication}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                <ApplicationSelect id={i.id} />
+                <p className="text-sm text-muted">{t.applications.appliedOn(formatDate(data.applications[i.id].appliedAt, locale))}</p>
+                <ApplicationStatusSelect internshipId={i.id} />
+                <Link href="/dashboard/applications" className="inline-block text-sm font-medium text-primary hover:underline">
+                  {t.applications.seeAll}
+                </Link>
                 <p className="text-xs text-subtle">{t.detail.statusHint}</p>
               </CardContent>
             </Card>

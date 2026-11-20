@@ -111,16 +111,36 @@ export interface StudentProfile {
   updatedAt: string;
 }
 
+/**
+ * Application tracking. A record means the student confirmed that they
+ * applied to the employer themselves — InternAI KZ never submits applications.
+ */
 export type ApplicationStatus =
-  | "interested"
-  | "applied"
-  | "interview"
-  | "offer"
-  | "rejected";
+  | "applied" // Отклик отправлен
+  | "reviewing" // На рассмотрении
+  | "interview" // Приглашение на собеседование
+  | "offer" // Получен оффер
+  | "rejected" // Отказ
+  | "withdrawn"; // Отозван
+
+/** Listing details captured when the student marks it applied, so the card stays readable later. */
+export interface InternshipSnapshot {
+  companyName: string;
+  position: string;
+  deadline: string | null;
+  applicationUrl: string | null;
+  sourceUrl: string | null;
+}
 
 export interface ApplicationRecord {
+  id: string;
   internshipId: string;
   status: ApplicationStatus;
+  /** When the student marked the application as sent (ISO). */
+  appliedAt: string;
+  notes: string;
+  snapshot: InternshipSnapshot | null;
+  createdAt: string;
   updatedAt: string;
 }
 

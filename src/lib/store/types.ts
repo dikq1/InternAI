@@ -1,8 +1,8 @@
+import type { ApplicationPatch } from "../applications";
 import type { DuplicateMatch } from "../extraction/dedupe";
 import type { InternshipInput } from "../schemas";
 import type {
   ApplicationRecord,
-  ApplicationStatus,
   ExtractedInternship,
   ImportRecord,
   Internship,
@@ -66,7 +66,10 @@ export interface Repository {
   load(): Promise<Snapshot>;
   saveProfile(p: StudentProfile): Promise<StudentProfile>;
   setSaved(internshipId: string, saved: boolean): Promise<void>;
-  setApplication(internshipId: string, status: ApplicationStatus | null): Promise<void>;
+  /** Student confirms they applied externally. Idempotent: never creates a duplicate. */
+  markApplied(internship: Internship): Promise<ApplicationRecord>;
+  updateApplication(internshipId: string, patch: ApplicationPatch): Promise<void>;
+  removeApplication(internshipId: string): Promise<void>;
   saveRoadmap(r: Roadmap): Promise<void>;
   setRoadmapTask(roadmapId: string, taskId: string, done: boolean): Promise<void>;
   deleteRoadmap(id: string): Promise<void>;

@@ -3,7 +3,8 @@ import { z } from "zod";
 export const workFormatSchema = z.enum(["onsite", "remote", "hybrid"]);
 export const paidStatusSchema = z.enum(["paid", "unpaid", "unknown"]);
 export const cefrSchema = z.enum(["A1", "A2", "B1", "B2", "C1", "C2", "native"]);
-export const applicationStatusSchema = z.enum(["interested", "applied", "interview", "offer", "rejected"]);
+export const applicationStatusSchema = z.enum(["applied", "reviewing", "interview", "offer", "rejected", "withdrawn"]);
+export const applicationNotesSchema = z.string().max(2000);
 export const internshipStatusSchema = z.enum(["draft", "active", "unverified", "expired", "archived", "demo"]);
 export const majorFamilySchema = z.enum(["it", "math", "economics", "marketing", "design", "management", "engineering", "law"]);
 

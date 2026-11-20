@@ -1,10 +1,15 @@
 "use client";
 /** Small reusable internship UI pieces. */
-import { Bookmark, BookmarkCheck, Check, Minus, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, CalendarClock, Check, CheckCircle2, Minus, Send, X } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
+import { APPLICATION_STATUSES } from "@/lib/applications";
+import { daysUntilDeadline, deadlineUrgency } from "@/lib/deadlines";
 import { useI18n } from "@/lib/i18n/provider";
 import { useStore } from "@/lib/store/store";
 import type { ApplicationStatus, InternshipStatus } from "@/lib/types";
-import { cn, scoreTone } from "@/lib/utils";
+import { cn, formatDate, scoreTone } from "@/lib/utils";
 import { Button } from "../ui/button";
 import { Badge, Select } from "../ui/primitives";
 
@@ -74,26 +79,87 @@ export function SaveButton({ id, compact = false }: { id: string; compact?: bool
   );
 }
 
-export const APPLICATION_STATUSES: ApplicationStatus[] = ["interested", "applied", "interview", "offer", "rejected"];
+/** Deadline with days remaining; subtle colours: 0–2 days red, 3–7 amber, 8+ neutral. */
+export function DeadlineBadge({ deadline, className, showDate = false }: { deadline: string | null; className?: string; showDate?: boolean }) {
+  const { t, locale } = useI18n();
+  const days = daysUntilDeadline(deadline);
+  const urgency = deadlineUrgency(deadline);
+  const label = days === null ? t.deadline.unknown : days < 0 ? t.deadline.passed : days === 0 ? t.deadline.today : t.deadline.daysLeft(days);
+  const tone = urgency === "high" || urgency === "passed" ? "red" : urgency === "medium" ? "amber" : "neutral";
+  return (
+    <Badge tone={tone} className={className} data-testid="deadline-badge" data-urgency={urgency}>
+      <CalendarClock />
+      {showDate && deadline ? `${formatDate(deadline, locale)} · ` : ""}
+      {label}
+    </Badge>
+  );
+}
 
-export function ApplicationSelect({ id, className }: { id: string; className?: string }) {
+/** Status of an existing application record. */
+export function ApplicationStatusSelect({ internshipId, className }: { internshipId: string; className?: string }) {
   const { data, actions } = useStore();
   const { t } = useI18n();
-  const value = data.applications[id]?.status ?? "";
+  const app = data.applications[internshipId];
+  if (!app) return null;
   return (
     <Select
       className={cn("h-9 text-[13px]", className)}
-      value={value}
-      aria-label={t.detail.applicationStatus}
-      data-testid={`app-status-${id}`}
-      onChange={(e) => void actions.setApplication(id, (e.target.value || null) as ApplicationStatus | null)}
+      value={app.status}
+      aria-label={t.applications.status}
+      data-testid={`app-status-${internshipId}`}
+      onChange={(e) => {
+        const status = e.target.value as ApplicationStatus;
+        actions.updateApplication(internshipId, { status }).catch(() => toast.error(t.applications.error));
+      }}
     >
-      <option value="">{t.detail.statusNone}</option>
       {APPLICATION_STATUSES.map((s) => (
         <option key={s} value={s}>
           {t.appStatus[s]}
         </option>
       ))}
     </Select>
+  );
+}
+
+/**
+ * "Я откликнулся": the student confirms they applied to the employer themselves.
+ * After that it shows the marked state with a link to "Мои отклики".
+ */
+export function ApplyButton({ internshipId }: { internshipId: string }) {
+  const { data, actions, mode } = useStore();
+  const { t, locale } = useI18n();
+  const [busy, setBusy] = useState(false);
+  if (mode === "public") return null;
+  const app = data.applications[internshipId];
+  if (app)
+    return (
+      <Button variant="soft" asChild>
+        <Link href="/dashboard/applications" data-testid={`applied-${internshipId}`} title={t.applications.appliedOn(formatDate(app.appliedAt, locale))}>
+          <CheckCircle2 />
+          {t.applications.marked} · {t.appStatus[app.status]}
+        </Link>
+      </Button>
+    );
+  return (
+    <Button
+      variant="secondary"
+      disabled={busy}
+      title={t.applications.markHint}
+      data-testid={`mark-applied-${internshipId}`}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await actions.markApplied(internshipId);
+          toast.success(t.applications.toastMarked);
+        } catch {
+          toast.error(t.applications.error);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <Send />
+      {t.applications.markApplied}
+    </Button>
   );
 }

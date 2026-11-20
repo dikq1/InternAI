@@ -1,9 +1,12 @@
 /**
  * Internship search, filtering, sorting and pagination (pure functions).
  */
+import { compareByDeadline, isDeadlinePassed } from "./deadlines";
 import { canonicalCity } from "./reference";
 import { canonicalSkill } from "./skills/taxonomy";
 import type { Internship, InternshipStatus, MatchResult, PaidStatus, WorkFormat } from "./types";
+
+export type InternshipSort = "deadline" | "match" | "newest";
 
 export interface InternshipFilters {
   q: string;
@@ -12,8 +15,7 @@ export interface InternshipFilters {
   paid: PaidStatus | "";
   category: string;
   beginnerOnly: boolean;
-  showExpired: boolean;
-  sort: "match" | "newest" | "deadline";
+  sort: InternshipSort;
 }
 
 export const DEFAULT_FILTERS: InternshipFilters = {
@@ -23,20 +25,31 @@ export const DEFAULT_FILTERS: InternshipFilters = {
   paid: "",
   category: "",
   beginnerOnly: false,
-  showExpired: false,
   sort: "match",
 };
 
 export const PUBLIC_STATUSES: InternshipStatus[] = ["active", "unverified", "demo", "expired"];
 
-/** Status as displayed to students: listings past their deadline are expired. */
+/**
+ * Status as displayed to students. A listing is expired when an admin marked
+ * it so, or when its deadline date is before today in Asia/Almaty (the whole
+ * deadline day is still open). No deadline → never expired automatically.
+ */
 export function effectiveStatus(i: Internship, now: Date = new Date()): InternshipStatus {
   if (i.status === "draft" || i.status === "archived") return i.status;
-  if (i.deadline) {
-    const end = new Date(`${i.deadline}T23:59:59`);
-    if (end < now) return "expired";
-  }
+  if (isDeadlinePassed(i.deadline, now)) return "expired";
   return i.status;
+}
+
+/** Open for applications: publicly visible and not expired. */
+export function isActiveListing(i: Internship, now: Date = new Date()): boolean {
+  return isPubliclyVisible(i) && effectiveStatus(i, now) !== "expired";
+}
+
+/** Keep only matches for listings that are still open: expired listings are never recommended. */
+export function activeRecommendations(ranked: MatchResult[], internships: readonly Internship[], now: Date = new Date()): MatchResult[] {
+  const open = new Set(internships.filter((i) => isActiveListing(i, now)).map((i) => i.id));
+  return ranked.filter((m) => open.has(m.internshipId));
 }
 
 export function isPubliclyVisible(i: Internship): boolean {
@@ -63,9 +76,8 @@ export function filterInternships(
 ): Internship[] {
   const cityCanon = f.city ? canonicalCity(f.city)?.toLowerCase() : "";
   const out = list.filter((i) => {
-    if (!isPubliclyVisible(i)) return false;
-    const status = effectiveStatus(i, now);
-    if (!f.showExpired && status === "expired") return false;
+    // expired listings are never part of search results (records are kept)
+    if (!isActiveListing(i, now)) return false;
     if (!matchesQuery(i, f.q)) return false;
     if (cityCanon && canonicalCity(i.city)?.toLowerCase() !== cityCanon) return false;
     if (f.format && i.workFormat !== f.format) return false;
@@ -77,13 +89,11 @@ export function filterInternships(
 
   const byNewest = (a: Internship, b: Internship) => (b.publishedAt ?? b.createdAt).localeCompare(a.publishedAt ?? a.createdAt) || a.id.localeCompare(b.id);
   if (f.sort === "newest") return out.sort(byNewest);
-  if (f.sort === "deadline")
-    return out.sort((a, b) => {
-      if (a.deadline && b.deadline) return a.deadline.localeCompare(b.deadline) || a.id.localeCompare(b.id);
-      if (a.deadline) return -1;
-      if (b.deadline) return 1;
-      return byNewest(a, b);
-    });
+  if (f.sort === "deadline") {
+    // nearest upcoming deadline first, unknown deadlines last; ties by match, then newest
+    const tie = (a: Internship, b: Internship) => (matches[b.id]?.score ?? -1) - (matches[a.id]?.score ?? -1) || byNewest(a, b);
+    return out.sort((a, b) => compareByDeadline(a, b, now, tie));
+  }
   // "match": by compatibility when a profile exists, otherwise newest
   if (Object.keys(matches).length === 0) return out.sort(byNewest);
   const rank = { eligible: 0, unknown: 1, ineligible: 2 } as const;

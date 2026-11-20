@@ -12,10 +12,11 @@ const NOW = new Date("2026-11-18T12:00:00Z");
 const run = (f: Partial<typeof DEFAULT_FILTERS>) => filterInternships(DEMO_INTERNSHIPS, { ...DEFAULT_FILTERS, ...f }, {}, NOW);
 
 describe("internship filtering", () => {
-  it("hides expired listings by default and shows them on request", () => {
+  it("always hides expired listings from search results (records are kept)", () => {
     expect(effectiveStatus(DEMO_INTERNSHIPS.find((i) => i.id === "demo-23")!, NOW)).toBe("expired");
     expect(run({}).some((i) => i.id === "demo-23")).toBe(false);
-    expect(run({ showExpired: true }).some((i) => i.id === "demo-23")).toBe(true);
+    expect(run({ sort: "deadline" }).some((i) => i.id === "demo-23")).toBe(false);
+    expect(DEMO_INTERNSHIPS.some((i) => i.id === "demo-23")).toBe(true);
   });
 
   it("searches by title, company and skill (with aliases)", () => {

@@ -4,13 +4,14 @@
  * exposes data + actions, and derives match results with the matching engine.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { addApplication, patchApplication, type ApplicationPatch } from "../applications";
 import { DEMO_INTERNSHIPS } from "../demo/internships";
-import { effectiveStatus, isPubliclyVisible } from "../filters";
+import { activeRecommendations, isActiveListing, isPubliclyVisible } from "../filters";
 import { canMatch, rankInternships } from "../matching/engine";
 import type { InternshipInput } from "../schemas";
 import { getBrowserSupabase } from "../supabase/browser";
 import { isSupabaseConfigured } from "../supabase/config";
-import type { ApplicationStatus, InternshipStatus, MatchResult, ResumeAnalysis, Roadmap, StudentProfile } from "../types";
+import type { ApplicationRecord, InternshipStatus, MatchResult, ResumeAnalysis, Roadmap, StudentProfile } from "../types";
 import { DemoRepository, activeDemoStudent, endDemoSession, startDemoSession } from "./demo-repository";
 import { SupabaseRepository } from "./supabase-repository";
 import { EMPTY_SNAPSHOT, type CreateInternshipArgs, type CreateResult, type Mode, type Repository, type Snapshot } from "./types";
@@ -30,7 +31,7 @@ interface StoreValue {
   isAdmin: boolean;
   /** Match results for every visible internship (empty without a profile). */
   matches: Record<string, MatchResult>;
-  /** Ranked recommendations (excludes expired). */
+  /** Ranked recommendations: active listings only (expired ones are never recommended). */
   recommendations: MatchResult[];
   semanticActive: boolean;
   actions: {
@@ -40,7 +41,10 @@ interface StoreValue {
     signOut: () => Promise<void>;
     saveProfile: (p: StudentProfile) => Promise<void>;
     toggleSaved: (id: string) => Promise<void>;
-    setApplication: (id: string, s: ApplicationStatus | null) => Promise<void>;
+    /** Student confirms they applied externally (idempotent). */
+    markApplied: (internshipId: string) => Promise<ApplicationRecord | null>;
+    updateApplication: (internshipId: string, patch: ApplicationPatch) => Promise<void>;
+    removeApplication: (internshipId: string) => Promise<void>;
     saveRoadmap: (r: Roadmap) => Promise<void>;
     toggleTask: (roadmapId: string, taskId: string) => Promise<void>;
     deleteRoadmap: (id: string) => Promise<void>;
@@ -130,6 +134,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   /* ---------------- derived: matches ---------------- */
   const profile = data.profile;
   const visible = useMemo(() => data.internships.filter(isPubliclyVisible), [data.internships]);
+  // listings still open for applications (deadline in Asia/Almaty)
+  // The clock is read only when there is data: never during prerender (Cache Components).
+  const active = useMemo(() => (visible.length ? visible.filter((i) => isActiveListing(i, new Date())) : []), [visible]);
 
   // optional semantic similarity via embeddings (only when Gemini is configured)
   const profileKey = profile ? `${profile.major}|${profile.careerInterests.join(",")}|${profile.technicalSkills.join(",")}` : "";
@@ -147,7 +154,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         signal: ctrl.signal,
         body: JSON.stringify({
           profileText: `Major: ${profile.major}. Interests: ${profile.careerInterests.join(", ")}. Skills: ${profile.technicalSkills.join(", ")}.`,
-          internships: visible.slice(0, 80).map((i) => ({ id: i.id, text: `${i.position}. ${i.description} Skills: ${i.requiredSkills.join(", ")}` })),
+          internships: active.slice(0, 80).map((i) => ({ id: i.id, text: `${i.position}. ${i.description} Skills: ${i.requiredSkills.join(", ")}` })),
         }),
       })
         .then((r) => r.json())
@@ -159,14 +166,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ctrl.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status.gemini, profileKey, visible.length, mode]);
+  }, [status.gemini, profileKey, active.length, mode]);
 
   const matchList = useMemo(() => (canMatch(profile) ? rankInternships(profile, visible, { semantic: semantic ?? undefined }) : []), [profile, visible, semantic]);
   const matches = useMemo(() => Object.fromEntries(matchList.map((m) => [m.internshipId, m])), [matchList]);
-  const recommendations = useMemo(() => {
-    const byId = new Map(visible.map((i) => [i.id, i]));
-    return matchList.filter((m) => effectiveStatus(byId.get(m.internshipId)!) !== "expired");
-  }, [matchList, visible]);
+  const recommendations = useMemo(() => (matchList.length ? activeRecommendations(matchList, visible, new Date()) : []), [matchList, visible]);
 
   /* ---------------- actions ---------------- */
   const actions = useMemo<StoreValue["actions"]>(
@@ -190,14 +194,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setData((d) => ({ ...d, saved: isSaved ? d.saved.filter((x) => x !== id) : [id, ...d.saved] }));
         await run((r) => r.setSaved(id, !isSaved), false);
       },
-      setApplication: async (id, s) => {
+      markApplied: async (id) => {
+        const internship = data.internships.find((i) => i.id === id);
+        if (!internship) return null;
+        if (data.applications[id]) return data.applications[id]; // no duplicates
+        // optimistic: dashboard and lists update immediately
+        setData((d) => ({ ...d, applications: addApplication(d.applications, internship, `pending-${id}`).apps }));
+        try {
+          const record = await run((r) => r.markApplied(internship), false);
+          setData((d) => ({ ...d, applications: { ...d.applications, [id]: record } }));
+          return record;
+        } catch (e) {
+          setData((d) => {
+            const applications = { ...d.applications };
+            delete applications[id];
+            return { ...d, applications };
+          });
+          throw e;
+        }
+      },
+      updateApplication: async (id, patch) => {
+        setData((d) => (d.applications[id] ? { ...d, applications: { ...d.applications, [id]: patchApplication(d.applications[id], patch) } } : d));
+        await run((r) => r.updateApplication(id, patch), false);
+      },
+      removeApplication: async (id) => {
         setData((d) => {
           const applications = { ...d.applications };
-          if (s) applications[id] = { internshipId: id, status: s, updatedAt: new Date().toISOString() };
-          else delete applications[id];
+          delete applications[id];
           return { ...d, applications };
         });
-        await run((r) => r.setApplication(id, s), false);
+        await run((r) => r.removeApplication(id), false);
       },
       saveRoadmap: (rm) => run((r) => r.saveRoadmap(rm)),
       toggleTask: async (roadmapId, taskId) => {
@@ -227,7 +253,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removeCategory: (id) => run((r) => r.removeCategory(id)),
       deleteAllData: () => run((r) => r.deleteAllData()),
     }),
-    [refresh, init, run, data.saved],
+    [refresh, init, run, data.saved, data.internships, data.applications],
   );
 
   const value: StoreValue = {

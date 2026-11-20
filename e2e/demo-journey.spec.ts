@@ -106,10 +106,11 @@ test("9. internship can be saved and application status tracked", async ({ page 
   await page.goto("/internships/demo-01");
   await page.getByTestId("save-demo-01").first().click();
   await expect(page.getByTestId("save-demo-01").first()).toHaveAttribute("aria-pressed", "true");
-  await page.getByTestId("app-status-demo-01").selectOption("applied");
+  await page.getByTestId("mark-applied-demo-01").click();
+  await page.getByTestId("app-status-demo-01").selectOption("interview");
   await page.goto("/dashboard");
   await expect(page.getByTestId("saved-list")).toContainText("Python Developer Intern");
-  await expect(page.getByTestId("app-status-demo-01")).toHaveValue("applied");
+  await expect(page.getByTestId("dashboard-applications").getByTestId("app-status-demo-01")).toHaveValue("interview");
 });
 
 test("10. admin import: paste → extract → review → publish → searchable → ranked; duplicates blocked", async ({ page }) => {

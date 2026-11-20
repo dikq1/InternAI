@@ -8,8 +8,33 @@ import { emptyProfile } from "../profile";
 import { RESUME_BUCKET } from "../supabase/config";
 import { profileToRow, rowToInternship, rowToProfile, rowToRoadmap } from "../supabase/mappers";
 import type { InternshipInput } from "../schemas";
-import type { ApplicationRecord, ApplicationStatus, Internship, InternshipStatus, ResumeAnalysis, Roadmap, StudentProfile } from "../types";
+import { isApplicationStatus, snapshotOf, type ApplicationPatch } from "../applications";
+import type { ApplicationRecord, Internship, InternshipStatus, ResumeAnalysis, Roadmap, StudentProfile } from "../types";
 import { EMPTY_SNAPSHOT, type CreateInternshipArgs, type CreateResult, type Repository, type SessionInfo, type Snapshot } from "./types";
+
+interface ApplicationRow {
+  id: string;
+  internship_id: string;
+  status: ApplicationRecord["status"];
+  applied_at: string | null;
+  notes: string | null;
+  internship_snapshot: ApplicationRecord["snapshot"];
+  created_at: string;
+  updated_at: string;
+}
+
+function rowToApplication(a: ApplicationRow): ApplicationRecord {
+  return {
+    id: a.id,
+    internshipId: a.internship_id,
+    status: a.status,
+    appliedAt: a.applied_at ?? a.created_at,
+    notes: a.notes ?? "",
+    snapshot: a.internship_snapshot ?? null,
+    createdAt: a.created_at,
+    updatedAt: a.updated_at,
+  };
+}
 
 async function api(path: string, init: RequestInit) {
   const res = await fetch(path, { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } });
@@ -58,7 +83,7 @@ export class SupabaseRepository implements Repository {
       return rm;
     });
     const applications: Record<string, ApplicationRecord> = {};
-    for (const a of appsQ.data ?? []) applications[a.internship_id] = { internshipId: a.internship_id, status: a.status, updatedAt: a.updated_at };
+    for (const a of appsQ.data ?? []) if (isApplicationStatus(a.status)) applications[a.internship_id] = rowToApplication(a);
 
     return {
       ...EMPTY_SNAPSHOT,
@@ -84,9 +109,29 @@ export class SupabaseRepository implements Repository {
     else await this.sb.from("saved_internships").delete().eq("profile_id", this.uid).eq("internship_id", id);
   }
 
-  async setApplication(id: string, status: ApplicationStatus | null) {
-    if (status) await this.sb.from("applications").upsert({ profile_id: this.uid, internship_id: id, status }, { onConflict: "profile_id,internship_id" });
-    else await this.sb.from("applications").delete().eq("profile_id", this.uid).eq("internship_id", id);
+  async markApplied(internship: Internship): Promise<ApplicationRecord> {
+    // unique (profile_id, internship_id) + ignoreDuplicates: a second click never creates a duplicate
+    // or resets an existing record's status/date
+    const row = { profile_id: this.uid, internship_id: internship.id, status: "applied", internship_snapshot: snapshotOf(internship) };
+    const ins = await this.sb.from("applications").upsert(row, { onConflict: "profile_id,internship_id", ignoreDuplicates: true });
+    if (ins.error) throw new Error(ins.error.message);
+    const { data, error } = await this.sb.from("applications").select("*").eq("profile_id", this.uid).eq("internship_id", internship.id).single();
+    if (error || !data) throw new Error(error?.message ?? "not_found");
+    return rowToApplication(data);
+  }
+
+  async updateApplication(id: string, patch: ApplicationPatch) {
+    const update: Record<string, unknown> = {};
+    if (patch.status && isApplicationStatus(patch.status)) update.status = patch.status;
+    if (patch.notes !== undefined) update.notes = patch.notes.slice(0, 2000);
+    if (!Object.keys(update).length) return;
+    const { error } = await this.sb.from("applications").update(update).eq("profile_id", this.uid).eq("internship_id", id);
+    if (error) throw new Error(error.message);
+  }
+
+  async removeApplication(id: string) {
+    const { error } = await this.sb.from("applications").delete().eq("profile_id", this.uid).eq("internship_id", id);
+    if (error) throw new Error(error.message);
   }
 
   async saveRoadmap(r: Roadmap) {

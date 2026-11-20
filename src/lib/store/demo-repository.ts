@@ -2,6 +2,7 @@
  * Demo repository: synthetic seed data + localStorage persistence.
  * Works fully offline. Nothing leaves the browser.
  */
+import { addApplication, migrateApplications, patchApplication, type ApplicationPatch } from "../applications";
 import { DEMO_INTERNSHIPS } from "../demo/internships";
 import { DEMO_STUDENTS } from "../demo/students";
 import { findDuplicate } from "../extraction/dedupe";
@@ -105,8 +106,16 @@ export class DemoRepository implements Repository {
     this.mode = mode;
   }
 
+  /** Data of the active demo student only — other students' records are never returned. */
   private student(db: DemoDB): PerStudent {
-    return (db.perStudent[this.studentId] ??= { saved: [], applications: {}, roadmaps: [], resume: null, feedback: {} });
+    const s = (db.perStudent[this.studentId] ??= { saved: [], applications: {}, roadmaps: [], resume: null, feedback: {} });
+    // upgrade records saved by older versions of the demo
+    const m = migrateApplications(s.applications as Record<string, unknown>, s.saved);
+    if (m.changed) {
+      s.applications = m.apps;
+      s.saved = m.saved;
+    }
+    return s;
   }
 
   private internships(db: DemoDB): Internship[] {
@@ -165,11 +174,27 @@ export class DemoRepository implements Repository {
     });
   }
 
-  async setApplication(id: string, status: ApplicationRecord["status"] | null) {
+  async markApplied(internship: Internship): Promise<ApplicationRecord> {
+    let record!: ApplicationRecord;
     this.mutate((db) => {
       const s = this.student(db);
-      if (status) s.applications[id] = { internshipId: id, status, updatedAt: new Date().toISOString() };
-      else delete s.applications[id];
+      const r = addApplication(s.applications, internship, uid("app"));
+      s.applications = r.apps;
+      record = r.record;
+    });
+    return record;
+  }
+
+  async updateApplication(id: string, patch: ApplicationPatch) {
+    this.mutate((db) => {
+      const s = this.student(db);
+      if (s.applications[id]) s.applications[id] = patchApplication(s.applications[id], patch);
+    });
+  }
+
+  async removeApplication(id: string) {
+    this.mutate((db) => {
+      delete this.student(db).applications[id];
     });
   }
 

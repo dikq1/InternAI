@@ -34,7 +34,7 @@ export function InternshipsView() {
   }, [data.internships]);
   const categories = [...CATEGORIES.filter((c) => c.id !== "other").map((c) => ({ id: c.id, label: c.label[locale] })), ...data.customCategories];
   const hasProfileMatches = Object.keys(matches).length > 0;
-  const activeFilters = [f.city, f.format, f.paid, f.category].filter(Boolean).length + (f.beginnerOnly ? 1 : 0) + (f.showExpired ? 1 : 0);
+  const activeFilters = [f.city, f.format, f.paid, f.category].filter(Boolean).length + (f.beginnerOnly ? 1 : 0);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -48,9 +48,9 @@ export function InternshipsView() {
         <div className="flex gap-2">
           <div className="min-w-0 flex-1 sm:w-52 sm:flex-none">
             <Select className="h-11" value={f.sort} onChange={(e) => set("sort", e.target.value as InternshipFilters["sort"])} aria-label={t.internships.sort} data-testid="sort-select">
+              <option value="deadline">{t.internships.sortDeadline}</option>
               <option value="match">{t.internships.sortMatch}</option>
               <option value="newest">{t.internships.sortNewest}</option>
-              <option value="deadline">{t.internships.sortDeadline}</option>
             </Select>
           </div>
           <Button variant="secondary" className="h-11 md:hidden" onClick={() => setShowFilters((s) => !s)} aria-expanded={showFilters} aria-label={t.internships.filters}>
@@ -60,7 +60,7 @@ export function InternshipsView() {
         </div>
       </div>
 
-      <Card className={cn("mb-6 grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:grid md:grid-cols-6", showFilters ? "grid" : "hidden")} data-testid="filters">
+      <Card className={cn("mb-6 grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:grid md:grid-cols-5", showFilters ? "grid" : "hidden")} data-testid="filters">
         <Select value={f.city} onChange={(e) => set("city", e.target.value)} aria-label={t.internships.city} data-testid="filter-city">
           <option value="">
             {t.internships.city}: {t.common.all}
@@ -100,10 +100,6 @@ export function InternshipsView() {
         <label className="flex h-10 items-center gap-2 rounded-[10px] px-2 text-[13px] text-foreground">
           <Checkbox checked={f.beginnerOnly} onCheckedChange={(v) => set("beginnerOnly", v === true)} data-testid="filter-beginner" />
           {t.internships.beginner}
-        </label>
-        <label className="flex h-10 items-center gap-2 rounded-[10px] px-2 text-[13px] text-foreground">
-          <Checkbox checked={f.showExpired} onCheckedChange={(v) => set("showExpired", v === true)} />
-          {t.internships.showExpired}
         </label>
       </Card>
 

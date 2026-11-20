@@ -8,7 +8,7 @@ import { useStore } from "@/lib/store/store";
 import type { Internship, MatchResult } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import { Badge, Card } from "../ui/primitives";
-import { MatchRing, SaveButton, SkillChip, StatusBadge } from "./bits";
+import { DeadlineBadge, MatchRing, SaveButton, SkillChip, StatusBadge } from "./bits";
 
 export function InternshipCard({ internship: i, match }: { internship: Internship; match?: MatchResult }) {
   const { t, locale } = useI18n();
@@ -18,12 +18,18 @@ export function InternshipCard({ internship: i, match }: { internship: Internshi
   const skills = i.requiredSkills.slice(0, 5);
 
   return (
-    <Card className="group relative flex min-w-0 flex-col gap-4 p-5 transition-shadow hover:shadow-lift" data-testid="internship-card">
+    <Card className="group relative flex min-w-0 flex-col gap-4 p-5 transition-shadow hover:shadow-lift" data-testid="internship-card" data-internship-id={i.id} data-deadline={i.deadline ?? ""}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="truncate text-[13px] font-medium text-muted">{i.companyName}</span>
             <StatusBadge status={status} />
+            {i.deadline && status !== "expired" ? <DeadlineBadge deadline={i.deadline} /> : null}
+            {data.applications[i.id] ? (
+              <Badge tone="green" data-testid="card-applied">
+                {t.applications.marked}
+              </Badge>
+            ) : null}
             {i.beginnerFriendly ? (
               <Badge tone="blue">
                 <Sparkles />
@@ -55,7 +61,7 @@ export function InternshipCard({ internship: i, match }: { internship: Internshi
         </div>
         <div className="flex min-w-0 items-center gap-1.5">
           <CalendarClock className="size-3.5 shrink-0 text-subtle" />
-          <span className="truncate">{i.deadline ? `${t.internships.deadline}: ${formatDate(i.deadline, locale)}` : t.deadlineUnknown}</span>
+          <span className="truncate">{i.deadline ? `${t.internships.deadline}: ${formatDate(i.deadline, locale)}` : t.deadline.unknown}</span>
         </div>
       </dl>
 
